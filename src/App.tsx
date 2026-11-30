@@ -2,6 +2,7 @@ import { FavoritesProvider } from "./contexts/FavoritesContext";
 import Favorites from "./pages/Favorites";
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import ScrollToTop from './components/ScrollToTop';
 import IntroAnimation from './components/IntroAnimation';
 import Home from './pages/Home';
 import Activities from './pages/Activities';
@@ -27,6 +28,7 @@ export default function App() {
       <IntroAnimation />
       <FavoritesProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
