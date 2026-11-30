@@ -22,8 +22,8 @@
     # 啟用壓縮
     encode zstd gzip
 
-    # SPA Client-Side Routing 路由回退支援
-    try_files {path} {path}/ /index.html
+    # SPA Client-Side Routing 路由回退支援（優先提供各路由專屬靜態 SEO HTML）
+    try_files {path} /__seo{path}.html {path}/ /index.html
 
     file_server
 }
