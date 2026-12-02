@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface EarthIntroController {
+  renderAt: (elapsedSec: number) => void;
   dispose: () => void;
+  isSoftwareRenderer: boolean;
 }
 
 const TOTAL_TIMELINE_SEC = 8.0;
@@ -22,10 +23,8 @@ function easeOutQuart(x: number): number {
   return 1 - Math.pow(1 - t, 4);
 }
 
-function detectSoftwareWebGL(canvas: HTMLCanvasElement): boolean {
+function isSoftwareWebGLContext(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   try {
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
     const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
     if (!debugInfo) return false;
     const rendererStr = String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '');
@@ -155,41 +154,48 @@ interface EarthTextures {
   bumpMap: THREE.CanvasTexture;
 }
 
+let cachedCanvases: {
+  albedo: HTMLCanvasElement;
+  roughness: HTMLCanvasElement;
+  bump: HTMLCanvasElement;
+} | null = null;
+
 function createEarthTextures(maxAnisotropy: number): EarthTextures {
   const width = 1024;
   const height = 512;
 
-  // 1. Albedo Canvas
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = width;
-  albedoCanvas.height = height;
-  const aCtx = albedoCanvas.getContext('2d')!;
+  if (!cachedCanvases) {
+    // 1. Albedo Canvas: rich deep sapphire ocean + luminous soft blue-white continents
+    const albedoCanvas = document.createElement('canvas');
+    albedoCanvas.width = width;
+    albedoCanvas.height = height;
+    const aCtx = albedoCanvas.getContext('2d')!;
 
   const oceanGrad = aCtx.createLinearGradient(0, 0, 0, height);
-  oceanGrad.addColorStop(0.0, '#071D3C');
-  oceanGrad.addColorStop(0.22, '#0A2853');
-  oceanGrad.addColorStop(0.5, '#0F376E');
-  oceanGrad.addColorStop(0.78, '#0A2853');
-  oceanGrad.addColorStop(1.0, '#071D3C');
+  oceanGrad.addColorStop(0.0, '#0A254B');
+  oceanGrad.addColorStop(0.24, '#0F3870');
+  oceanGrad.addColorStop(0.5, '#154B91');
+  oceanGrad.addColorStop(0.76, '#0F3870');
+  oceanGrad.addColorStop(1.0, '#0A254B');
   aCtx.fillStyle = oceanGrad;
   aCtx.fillRect(0, 0, width, height);
 
-  // Subtle deep ocean sheen blobs for organic richness
-  for (let i = 0; i < 16; i++) {
-    const cx = ((i * 173) % width);
-    const cy = 60 + ((i * 97) % (height - 120));
-    const rad = 70 + (i % 4) * 35;
+  // Subtle oceanic depth variation
+  for (let i = 0; i < 14; i++) {
+    const cx = (i * 173) % width;
+    const cy = 64 + ((i * 97) % (height - 128));
+    const rad = 75 + (i % 4) * 32;
     const g = aCtx.createRadialGradient(cx, cy, 4, cx, cy, rad);
-    g.addColorStop(0, 'rgba(38, 102, 186, 0.14)');
-    g.addColorStop(1, 'rgba(10, 40, 83, 0)');
+    g.addColorStop(0, 'rgba(56, 134, 226, 0.22)');
+    g.addColorStop(1, 'rgba(15, 56, 112, 0)');
     aCtx.fillStyle = g;
     aCtx.beginPath();
     aCtx.arc(cx, cy, rad, 0, Math.PI * 2);
     aCtx.fill();
   }
 
-  // Ultra-subtle cartographic latitude & longitude grid lines
-  aCtx.strokeStyle = 'rgba(156, 194, 236, 0.085)';
+  // Subtle cartographic parallels & meridians so 3D rotation is unmistakably clear
+  aCtx.strokeStyle = 'rgba(165, 208, 255, 0.14)';
   aCtx.lineWidth = 1;
   for (let lat = -60; lat <= 60; lat += 30) {
     const [, y] = lonLatToXY(0, lat, width, height);
@@ -206,24 +212,22 @@ function createEarthTextures(maxAnisotropy: number): EarthTextures {
     aCtx.stroke();
   }
 
-  // Soft coastal glow halo behind landmasses
-  aCtx.save();
-  aCtx.shadowColor = 'rgba(120, 190, 255, 0.42)';
-  aCtx.shadowBlur = 14;
-  aCtx.fillStyle = 'rgba(166, 212, 255, 0.28)';
+  // Soft coastal shallow-water shelf around landmasses
+  aCtx.strokeStyle = 'rgba(130, 198, 255, 0.38)';
+  aCtx.lineWidth = 7;
+  aCtx.lineJoin = 'round';
   for (const poly of CONTINENT_POLYGONS) {
     drawSmoothContinent(aCtx, poly, width, height);
-    aCtx.fill();
+    aCtx.stroke();
   }
-  aCtx.restore();
 
-  // Crisp soft blue-white continents
-  const landGrad = aCtx.createLinearGradient(0, 40, width, height - 40);
-  landGrad.addColorStop(0, '#E3F0FF');
-  landGrad.addColorStop(0.5, '#C8E1FC');
-  landGrad.addColorStop(1, '#DCEEFF');
+  // Crisp luminous blue-white continents
+  const landGrad = aCtx.createLinearGradient(0, 30, width, height - 30);
+  landGrad.addColorStop(0, '#EDF6FF');
+  landGrad.addColorStop(0.5, '#CFE6FF');
+  landGrad.addColorStop(1, '#E4F1FF');
   aCtx.fillStyle = landGrad;
-  aCtx.strokeStyle = 'rgba(240, 248, 255, 0.72)';
+  aCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
   aCtx.lineWidth = 1.6;
   for (const poly of CONTINENT_POLYGONS) {
     drawSmoothContinent(aCtx, poly, width, height);
@@ -231,62 +235,65 @@ function createEarthTextures(maxAnisotropy: number): EarthTextures {
     aCtx.stroke();
   }
 
-  // Subtle polar rim shimmer (north & south)
-  const northCap = aCtx.createLinearGradient(0, 0, 0, 26);
-  northCap.addColorStop(0, 'rgba(218, 237, 255, 0.35)');
-  northCap.addColorStop(1, 'rgba(218, 237, 255, 0)');
+  // Polar ice rim
+  const northCap = aCtx.createLinearGradient(0, 0, 0, 28);
+  northCap.addColorStop(0, 'rgba(226, 242, 255, 0.48)');
+  northCap.addColorStop(1, 'rgba(226, 242, 255, 0)');
   aCtx.fillStyle = northCap;
-  aCtx.fillRect(0, 0, width, 26);
+  aCtx.fillRect(0, 0, width, 28);
 
-  const southCap = aCtx.createLinearGradient(0, height - 28, 0, height);
-  southCap.addColorStop(0, 'rgba(218, 237, 255, 0)');
-  southCap.addColorStop(1, 'rgba(218, 237, 255, 0.42)');
+  const southCap = aCtx.createLinearGradient(0, height - 30, 0, height);
+  southCap.addColorStop(0, 'rgba(226, 242, 255, 0)');
+  southCap.addColorStop(1, 'rgba(226, 242, 255, 0.55)');
   aCtx.fillStyle = southCap;
-  aCtx.fillRect(0, height - 28, width, 28);
+  aCtx.fillRect(0, height - 30, width, 30);
 
-  // 2. Roughness Canvas (oceans smoother ~0.36, continents matte ~0.78)
+  // 2. Roughness Canvas (oceans smoother ~0.35, continents matte ~0.78)
   const roughCanvas = document.createElement('canvas');
   roughCanvas.width = width;
   roughCanvas.height = height;
   const rCtx = roughCanvas.getContext('2d')!;
-  rCtx.fillStyle = 'rgb(96, 96, 96)';
+  rCtx.fillStyle = 'rgb(92, 92, 92)';
   rCtx.fillRect(0, 0, width, height);
-  rCtx.fillStyle = 'rgb(204, 204, 204)';
+  rCtx.fillStyle = 'rgb(202, 202, 202)';
   for (const poly of CONTINENT_POLYGONS) {
     drawSmoothContinent(rCtx, poly, width, height);
     rCtx.fill();
   }
 
-  // 3. Bump Canvas (continents gently raised with soft beveled edge)
+  // 3. Bump Canvas (continents gently raised)
   const bumpCanvas = document.createElement('canvas');
   bumpCanvas.width = width;
   bumpCanvas.height = height;
   const bCtx = bumpCanvas.getContext('2d')!;
   bCtx.fillStyle = 'rgb(70, 70, 70)';
   bCtx.fillRect(0, 0, width, height);
-  bCtx.save();
-  bCtx.shadowColor = 'rgb(160, 160, 160)';
-  bCtx.shadowBlur = 4;
-  bCtx.fillStyle = 'rgb(195, 195, 195)';
+  bCtx.fillStyle = 'rgb(198, 198, 198)';
   for (const poly of CONTINENT_POLYGONS) {
     drawSmoothContinent(bCtx, poly, width, height);
     bCtx.fill();
   }
-  bCtx.restore();
 
-  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+    cachedCanvases = {
+      albedo: albedoCanvas,
+      roughness: roughCanvas,
+      bump: bumpCanvas,
+    };
+  }
+
+  const albedoMap = new THREE.CanvasTexture(cachedCanvases.albedo);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.wrapS = THREE.RepeatWrapping;
   albedoMap.wrapT = THREE.ClampToEdgeWrapping;
   albedoMap.anisotropy = maxAnisotropy;
 
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  const roughnessMap = new THREE.CanvasTexture(cachedCanvases.roughness);
   roughnessMap.colorSpace = THREE.NoColorSpace;
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.ClampToEdgeWrapping;
   roughnessMap.anisotropy = maxAnisotropy;
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  const bumpMap = new THREE.CanvasTexture(cachedCanvases.bump);
   bumpMap.colorSpace = THREE.NoColorSpace;
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.ClampToEdgeWrapping;
@@ -345,13 +352,10 @@ function sphericalArcPoints(
 }
 
 export function createEarthIntroScene(container: HTMLDivElement): EarthIntroController | null {
-  const probeCanvas = document.createElement('canvas');
-  const isSoftwareGl = detectSoftwareWebGL(probeCanvas);
-
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
+      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -359,14 +363,17 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     return null;
   }
 
+  const gl = renderer.getContext();
+  const isSoftwareRenderer = isSoftwareWebGLContext(gl);
+
   const width = Math.max(container.clientWidth || window.innerWidth, 1);
   const height = Math.max(container.clientHeight || window.innerHeight, 1);
 
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.15;
   renderer.setClearColor(0x000000, 0);
 
   renderer.domElement.style.display = 'block';
@@ -381,53 +388,46 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(38 / 2));
     const minHalfWidth = 1.48;
     const neededZ = minHalfWidth / (tanHalfFov * Math.max(aspect, 0.42));
-    return Math.max(5.85, neededZ);
+    return Math.max(5.8, neededZ);
   };
   let currentAspect = width / height;
   camera.position.set(0, 0, computeCameraDistance(currentAspect));
 
-  // Studio environment for authentic 3D sphere shading
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const roomEnv = new RoomEnvironment();
-  const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-  scene.environment = envTarget.texture;
-  roomEnv.dispose();
-
-  // Three-point cinema lighting rig
-  const keyLight = new THREE.DirectionalLight(0xf6faff, 2.5);
-  keyLight.position.set(4.8, 2.6, 4.2);
+  // Fast, high-contrast 3-point space cinema lighting (no slow PMREM shader pre-pass)
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.85);
+  keyLight.position.set(4.5, 2.4, 4.4);
   scene.add(keyLight);
 
-  const hemiLight = new THREE.HemisphereLight(0x88c4ff, 0x05142a, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0x96cbff, 0x092042, 1.05);
   scene.add(hemiLight);
 
-  const rimLight = new THREE.DirectionalLight(0x6eb6ff, 1.45);
-  rimLight.position.set(-4.4, -1.4, -3.8);
+  const rimLight = new THREE.DirectionalLight(0x7cc4ff, 1.7);
+  rimLight.position.set(-4.2, -1.2, -3.6);
   scene.add(rimLight);
 
   // Composite 3D Earth Group
   const heroRoot = new THREE.Group();
   scene.add(heroRoot);
 
-  // Axial tilt group (~18 degrees)
   const tiltedEarthGroup = new THREE.Group();
   tiltedEarthGroup.rotation.z = THREE.MathUtils.degToRad(16);
   tiltedEarthGroup.rotation.x = THREE.MathUtils.degToRad(10);
   heroRoot.add(tiltedEarthGroup);
 
-  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   const { albedoMap, roughnessMap, bumpMap } = createEarthTextures(maxAniso);
 
   // 1. Primary 3D Earth Sphere
-  const earthGeo = new THREE.SphereGeometry(1, 64, 48);
+  const earthGeo = new THREE.SphereGeometry(1, 52, 36);
   const earthMat = new THREE.MeshStandardMaterial({
     map: albedoMap,
     roughnessMap,
     bumpMap,
-    bumpScale: 0.022,
-    roughness: 1.0,
+    bumpScale: 0.025,
+    roughness: 0.9,
     metalness: 0.06,
-    envMapIntensity: 0.55,
+    emissive: new THREE.Color('#08234A'),
+    emissiveIntensity: 0.42,
     transparent: true,
     opacity: 1,
   });
@@ -435,10 +435,10 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   tiltedEarthGroup.add(earthMesh);
 
   // 2. Subtle Inner Atmospheric Limb Rim (Fresnel front shell)
-  const atmoInnerGeo = new THREE.SphereGeometry(1.03, 64, 48);
+  const atmoInnerGeo = new THREE.SphereGeometry(1.03, 48, 32);
   const atmoInnerMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color('#78BFFF') },
+      uColor: { value: new THREE.Color('#80C6FF') },
       uOpacity: { value: 1.0 },
     },
     vertexShader: `
@@ -459,7 +459,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       void main() {
         vec3 viewDir = normalize(vViewPos);
         float rim = 1.0 - max(0.0, dot(viewDir, normalize(vNormal)));
-        float glow = pow(rim, 3.1) * 0.52;
+        float glow = pow(rim, 2.9) * 0.56;
         gl_FragColor = vec4(uColor, glow * uOpacity);
       }
     `,
@@ -472,10 +472,10 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   tiltedEarthGroup.add(atmoInnerMesh);
 
   // 3. Soft Outer Atmospheric Halo (BackSide subtle rim aura)
-  const atmoOuterGeo = new THREE.SphereGeometry(1.11, 48, 32);
+  const atmoOuterGeo = new THREE.SphereGeometry(1.11, 40, 28);
   const atmoOuterMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color('#539CE8') },
+      uColor: { value: new THREE.Color('#5AA6F2') },
       uOpacity: { value: 1.0 },
     },
     vertexShader: `
@@ -495,7 +495,8 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       varying vec3 vViewPos;
       void main() {
         vec3 viewDir = normalize(vViewPos);
-        float intensity = pow(max(0.0, 0.62 - dot(normalize(vNormal), -viewDir)), 3.2) * 0.42;
+        float ndv = clamp(dot(normalize(vNormal), -viewDir), 0.0, 1.0);
+        float intensity = pow(ndv, 3.8) * 0.42;
         gl_FragColor = vec4(uColor, intensity * uOpacity);
       }
     `,
@@ -508,15 +509,15 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   tiltedEarthGroup.add(atmoOuterMesh);
 
   // 4. Act 2 Orbital Explorer Light Trail (sweeps across visible front hemisphere)
-  const orbitPts = sphericalArcPoints(1.032, 110, -24, -64, 22, 68, 0.032);
+  const orbitPts = sphericalArcPoints(1.036, 96, -24, -64, 24, 68, 0.035);
   const orbitCurve = new THREE.CatmullRomCurve3(orbitPts);
-  const orbitTubeGeo = new THREE.TubeGeometry(orbitCurve, 120, 0.0115, 8, false);
+  const orbitTubeGeo = new THREE.TubeGeometry(orbitCurve, 100, 0.0135, 8, false);
   const orbitTubeMat = new THREE.ShaderMaterial({
     uniforms: {
       uProgress: { value: 0.0 },
       uOpacity: { value: 1.0 },
-      uColorHead: { value: new THREE.Color('#EFF8FF') },
-      uColorTail: { value: new THREE.Color('#6BB6FF') },
+      uColorHead: { value: new THREE.Color('#FFFFFF') },
+      uColorTail: { value: new THREE.Color('#70BEFF') },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -533,10 +534,10 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       varying vec2 vUv;
       void main() {
         if (vUv.x > uProgress || uProgress <= 0.001) discard;
-        float distFromHead = clamp((uProgress - vUv.x) / 0.58, 0.0, 1.0);
-        float tailFade = pow(1.0 - distFromHead, 1.65);
-        float residualArc = smoothstep(0.0, 0.15, vUv.x) * 0.22;
-        float alpha = max(tailFade, residualArc) * 0.92 * uOpacity;
+        float distFromHead = clamp((uProgress - vUv.x) / 0.6, 0.0, 1.0);
+        float tailFade = pow(1.0 - distFromHead, 1.5);
+        float residualArc = smoothstep(0.0, 0.15, vUv.x) * 0.28;
+        float alpha = max(tailFade, residualArc) * 0.95 * uOpacity;
         vec3 col = mix(uColorHead, uColorTail, distFromHead);
         gl_FragColor = vec4(col, alpha);
       }
@@ -552,19 +553,19 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   const explorerGroup = new THREE.Group();
   heroRoot.add(explorerGroup);
 
-  const dotCoreGeo = new THREE.SphereGeometry(0.028, 16, 16);
+  const dotCoreGeo = new THREE.SphereGeometry(0.036, 16, 16);
   const dotCoreMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#F2F9FF'),
+    color: new THREE.Color('#FFFFFF'),
     transparent: true,
     opacity: 0,
   });
   const dotCoreMesh = new THREE.Mesh(dotCoreGeo, dotCoreMat);
   explorerGroup.add(dotCoreMesh);
 
-  const dotHaloGeo = new THREE.SphereGeometry(0.082, 16, 16);
+  const dotHaloGeo = new THREE.SphereGeometry(0.105, 16, 16);
   const dotHaloMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color('#8BC8FF') },
+      uColor: { value: new THREE.Color('#92CEFF') },
       uOpacity: { value: 0.0 },
     },
     vertexShader: `
@@ -584,7 +585,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       varying vec3 vViewPos;
       void main() {
         float rim = max(0.0, dot(normalize(vViewPos), normalize(vNormal)));
-        float glow = pow(rim, 2.4) * 0.85;
+        float glow = pow(rim, 2.2) * 0.95;
         gl_FragColor = vec4(uColor, glow * uOpacity);
       }
     `,
@@ -596,9 +597,9 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   explorerGroup.add(dotHaloMesh);
 
   // Completion pulse ring around globe / explorer climax
-  const pulseRingGeo = new THREE.RingGeometry(0.95, 1.04, 64);
+  const pulseRingGeo = new THREE.RingGeometry(0.96, 1.04, 64);
   const pulseRingMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#9CCEFF'),
+    color: new THREE.Color('#A6D6FF'),
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
@@ -609,14 +610,14 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   heroRoot.add(pulseRingMesh);
 
   // 6. Act 4 Soft Outer Horizon Light Arc
-  const horizonPts = sphericalArcPoints(1.16, 96, -28, -55, 24, 62, 0.02);
+  const horizonPts = sphericalArcPoints(1.16, 84, -28, -55, 24, 62, 0.02);
   const horizonCurve = new THREE.CatmullRomCurve3(horizonPts);
-  const horizonGeo = new THREE.TubeGeometry(horizonCurve, 100, 0.0065, 8, false);
+  const horizonGeo = new THREE.TubeGeometry(horizonCurve, 84, 0.007, 8, false);
   const horizonMat = new THREE.ShaderMaterial({
     uniforms: {
       uProgress: { value: 0.0 },
       uOpacity: { value: 0.0 },
-      uColor: { value: new THREE.Color('#8EC5FF') },
+      uColor: { value: new THREE.Color('#95CCFF') },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -633,7 +634,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       void main() {
         if (vUv.x > uProgress || uProgress <= 0.001) discard;
         float edgeFade = smoothstep(0.0, 0.2, vUv.x) * smoothstep(uProgress, max(0.0, uProgress - 0.15), vUv.x);
-        gl_FragColor = vec4(uColor, edgeFade * 0.55 * uOpacity);
+        gl_FragColor = vec4(uColor, edgeFade * 0.6 * uOpacity);
       }
     `,
     transparent: true,
@@ -644,7 +645,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   horizonArcMesh.rotation.z = THREE.MathUtils.degToRad(-12);
   heroRoot.add(horizonArcMesh);
 
-  // Pre-allocated vectors for zero per-frame allocations
+  // Pre-allocated vector for zero per-frame allocations
   const _explorerPos = new THREE.Vector3();
 
   const handleResize = () => {
@@ -658,26 +659,19 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   };
   window.addEventListener('resize', handleResize);
 
-  const startTime = performance.now();
-  let rafId = 0;
-  let afterDrawTimer = 0;
+  const initialSpinY = THREE.MathUtils.degToRad(115);
   let disposed = false;
 
-  // Initial Earth orientation so Act 1-2 sweeps across Asia-Pacific (+120E) into Eurasia & Europe/Africa
-  const initialSpinY = THREE.MathUtils.degToRad(115);
-
-  const renderFrame = (now: number) => {
+  const renderAt = (rawElapsedSec: number) => {
     if (disposed) return;
 
-    const elapsedSec = Math.min((now - startTime) / 1000, TOTAL_TIMELINE_SEC);
-
-    // Responsive framing constants for portrait vs desktop
+    const elapsedSec = THREE.MathUtils.clamp(rawElapsedSec, 0, TOTAL_TIMELINE_SEC);
     const isPortrait = currentAspect < 0.85;
-    const upperTargetY = isPortrait ? 0.84 : 0.58;
-    const upperTargetScale = isPortrait ? 0.65 : 0.61;
+    const upperTargetY = isPortrait ? 0.90 : 0.68;
+    const upperTargetScale = isPortrait ? 0.63 : 0.59;
     const centerScale = isPortrait ? 0.94 : 0.96;
 
-    // --- ACT 1 (0.0s - 1.5s): Earth approaches from distance & settles at center ---
+    // --- ACT 1 (0.0s - 1.5s): Earth approaches from far distance & settles at center ---
     let earthZ = 0;
     let earthY = 0;
     let earthScale = centerScale;
@@ -685,45 +679,44 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
 
     if (elapsedSec < 1.5) {
       const p1 = easeOutCubic(elapsedSec / 1.5);
-      earthZ = THREE.MathUtils.lerp(-9.5, 0, p1);
-      earthScale = THREE.MathUtils.lerp(0.24, centerScale, p1);
-      earthOpacity = easeOutQuart(Math.min(elapsedSec / 0.35, 1));
+      earthZ = THREE.MathUtils.lerp(-5.4, 0, p1);
+      earthScale = THREE.MathUtils.lerp(0.42, centerScale, p1);
+      earthOpacity = THREE.MathUtils.lerp(0.25, 1.0, easeOutQuart(Math.min(elapsedSec / 0.25, 1)));
     } else if (elapsedSec < 3.0) {
-      // --- ACT 2 (1.5s - 3.0s): Holds centered while explorer dot orbits ---
+      // --- ACT 2 (1.5s - 3.0s): Holds centered while explorer light dot orbits ---
       earthZ = 0;
       earthY = 0;
       earthScale = centerScale;
-    } else if (elapsedSec < 3.95) {
-      // --- ACT 3 (3.0s - 4.5s): Scales down slightly & glides to upper-center ---
-      const p3 = easeInOutCubic((elapsedSec - 3.0) / 0.95);
+    } else if (elapsedSec < 3.65) {
+      // --- ACT 3 (3.0s - 3.65s): Scales down slightly & glides cleanly to upper-center ---
+      const p3 = easeInOutCubic((elapsedSec - 3.0) / 0.65);
       earthY = THREE.MathUtils.lerp(0, upperTargetY, p3);
       earthScale = THREE.MathUtils.lerp(centerScale, upperTargetScale, p3);
     } else if (elapsedSec < 7.0) {
-      // --- ACT 4 & 5 (3.95s - 7.0s): Calmly rotates in upper-center ---
+      // --- ACT 4 & 5 (3.65s - 7.0s): Calmly rotates in upper-center ---
       earthY = upperTargetY;
       earthScale = upperTargetScale;
     } else {
       // --- ACT 6 (7.0s - 8.0s): Shrinks gently & fades seamlessly out ---
       const p6 = easeInOutCubic((elapsedSec - 7.0) / 0.82);
       earthY = upperTargetY;
-      earthScale = upperTargetScale * THREE.MathUtils.lerp(1.0, 0.84, p6);
+      earthScale = upperTargetScale * THREE.MathUtils.lerp(1.0, 0.82, p6);
       earthOpacity = 1.0 - p6;
     }
 
     heroRoot.position.set(0, earthY, earthZ);
     heroRoot.scale.setScalar(earthScale);
 
-    // Smooth Earth self-rotation across all acts (faster in Act 1, gentle in Act 2-5)
-    const spinAct1 = Math.min(elapsedSec, 1.5) * 0.52;
-    const spinAct2 = Math.max(0, Math.min(elapsedSec - 1.5, 1.5)) * 0.24;
-    const spinCalm = Math.max(0, elapsedSec - 3.0) * 0.11;
+    // Continuous Earth self-rotation across all acts
+    const spinAct1 = Math.min(elapsedSec, 1.5) * 0.56;
+    const spinAct2 = Math.max(0, Math.min(elapsedSec - 1.5, 1.5)) * 0.28;
+    const spinCalm = Math.max(0, elapsedSec - 3.0) * 0.13;
     earthMesh.rotation.y = initialSpinY + spinAct1 + spinAct2 + spinCalm;
 
-    // Gentle axial breathing tilt during Act 2
+    // Gentle axial breathing tilt
     const breathTilt = Math.sin(elapsedSec * 0.9) * 0.025;
     tiltedEarthGroup.rotation.x = THREE.MathUtils.degToRad(10) + breathTilt;
 
-    // Update Earth & Atmosphere opacity
     earthMat.opacity = earthOpacity;
     atmoInnerMat.uniforms.uOpacity.value = earthOpacity;
     atmoOuterMat.uniforms.uOpacity.value = earthOpacity;
@@ -763,7 +756,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       const pulseP = (elapsedSec - 2.78) / 0.72;
       const ringScale = THREE.MathUtils.lerp(1.0, 1.38, easeOutCubic(pulseP));
       pulseRingMesh.scale.setScalar(ringScale);
-      pulseRingMat.opacity = Math.sin(pulseP * Math.PI) * 0.34 * earthOpacity;
+      pulseRingMat.opacity = Math.sin(pulseP * Math.PI) * 0.36 * earthOpacity;
     } else {
       pulseRingMat.opacity = 0;
     }
@@ -779,27 +772,16 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     }
 
     renderer.render(scene, camera);
-
-    if (elapsedSec < TOTAL_TIMELINE_SEC) {
-      if (isSoftwareGl) {
-        const gl = renderer.getContext();
-        gl.finish();
-        afterDrawTimer = window.setTimeout(() => {
-          rafId = requestAnimationFrame(renderFrame);
-        }, 32);
-      } else {
-        rafId = requestAnimationFrame(renderFrame);
-      }
-    }
   };
 
-  rafId = requestAnimationFrame(renderFrame);
+  // Render initial t=0 frame immediately so canvas is active on first paint
+  renderAt(0);
 
   return {
+    renderAt,
+    isSoftwareRenderer,
     dispose: () => {
       disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (afterDrawTimer) window.clearTimeout(afterDrawTimer);
       window.removeEventListener('resize', handleResize);
 
       earthGeo.dispose();
@@ -824,8 +806,6 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       horizonGeo.dispose();
       horizonMat.dispose();
 
-      envTarget.dispose();
-      pmremGenerator.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
