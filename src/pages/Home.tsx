@@ -5,6 +5,7 @@ import { ArrowRight, Star, Heart, Users, Globe, Shield, Activity } from 'lucide-
 import HomeTopSlider from '../components/HomeTopSlider';
 import HomeVideoShowcase from '../components/HomeVideoShowcase';
 import HomeEventSlider from '../components/HomeEventSlider';
+import HomeWhyChooseUs from '../components/HomeWhyChooseUs';
 import HomeFeaturedActivities from '../components/HomeFeaturedActivities';
 
 export default function Home() {
@@ -64,6 +65,9 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      {/* Why Choose Us Section */}
+      <HomeWhyChooseUs />
 
       {/* Featured Activities Carousel Section */}
       <HomeFeaturedActivities />

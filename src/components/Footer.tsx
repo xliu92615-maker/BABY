@@ -39,8 +39,8 @@ export function Footer() {
       <div className="absolute bottom-10 left-10 w-32 h-32 bg-[#C5A059] rounded-full mix-blend-multiply filter blur-2xl opacity-40 pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-12">
+          <div className="lg:col-span-6">
             <div className="flex items-center gap-3 mb-6 group cursor-pointer w-fit">
               <div className="w-[56px] h-[56px] rounded-full overflow-hidden bg-transparent p-0 border-none shrink-0 group-hover:scale-105 transition-all duration-300">
                 <img src={brandLogo} alt="國際教育發展團隊 Global Edu Logo" className="w-full h-full object-contain rounded-full block" />
@@ -87,21 +87,8 @@ export function Footer() {
               </div>
             </div>
           </div>
-          
-          <div className="lg:col-span-3">
-            <h4 className="text-white font-black text-xl mb-6 tracking-tight relative inline-block">
-              快速連結
-              <span className="absolute -bottom-2 left-0 w-1/2 h-1 bg-[#C5A059] rounded-full"></span>
-            </h4>
-            <ul className="space-y-4 text-sm font-bold">
-              <li><Link to="/activities" className="text-blue-200 hover:text-[#C5A059] hover:translate-x-2 transition-all inline-block">主題活動</Link></li>
-              <li><Link to="/co-learning" className="text-blue-200 hover:text-[#C5A059] hover:translate-x-2 transition-all inline-block">親子共學</Link></li>
-              <li><Link to="/team" className="text-blue-200 hover:text-[#C5A059] hover:translate-x-2 transition-all inline-block">團隊介紹</Link></li>
-              <li><Link to="/faq" className="text-blue-200 hover:text-[#C5A059] hover:translate-x-2 transition-all inline-block">常見問題</Link></li>
-            </ul>
-          </div>
 
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-5 lg:col-start-8">
             <h4 className="text-white font-black text-xl mb-6 tracking-tight relative inline-block">
               訂閱電子報
               <span className="absolute -bottom-2 left-0 w-1/2 h-1 bg-[#ff6600] rounded-full"></span>
@@ -148,6 +135,16 @@ export function Footer() {
             </form>
           </div>
         </div>
+
+        <nav aria-label="頁尾導覽連結" className="pb-8 flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-5 gap-y-2 text-[13px] sm:text-sm font-bold">
+          <Link to="/team" className="text-blue-200 hover:text-[#C5A059] transition-colors whitespace-nowrap">關於我們</Link>
+          <span aria-hidden="true" className="text-blue-200/40 font-normal select-none">│</span>
+          <Link to="/study-abroad" className="text-blue-200 hover:text-[#C5A059] transition-colors whitespace-nowrap">國際留遊學</Link>
+          <span aria-hidden="true" className="text-blue-200/40 font-normal select-none">│</span>
+          <Link to="/co-learning" className="text-blue-200 hover:text-[#C5A059] transition-colors whitespace-nowrap">親子共學</Link>
+          <span aria-hidden="true" className="text-blue-200/40 font-normal select-none">│</span>
+          <Link to="/parenting-education" className="text-blue-200 hover:text-[#C5A059] transition-colors whitespace-nowrap">親子教育專欄</Link>
+        </nav>
         
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-blue-200/60 text-xs font-bold tracking-wider">
