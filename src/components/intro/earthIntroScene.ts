@@ -813,7 +813,7 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
   const initialSpinY = THREE.MathUtils.degToRad(115);
   let disposed = false;
 
-  // --- 5.5-Second Crayon Picture-Book Choreography (2.5s shorter than original 8.0s) ---
+  // --- 5.5-Second Crayon Cosmic Adventure Choreography ---
   const renderAt = (rawElapsedSec: number) => {
     if (disposed) return;
 
@@ -823,37 +823,42 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     const upperTargetScale = isPortrait ? 0.63 : 0.59;
     const centerScale = isPortrait ? 0.94 : 0.96;
 
-    // --- ACT 1 (0.00s - 1.05s): Crayon Earth arrives with gentle bounce & playful wobble ---
+    // --- STAGE 2 (0.18s - 1.22s): Crayon Earth approaches after starry sky awakens ---
     let earthZ = 0;
     let earthY = 0;
     let earthScale = centerScale;
     let earthOpacity = 1.0;
     let wobbleZ = 0;
 
-    if (elapsedSec < 1.05) {
-      const p1 = easeOutSoftBack(elapsedSec / 1.05);
-      earthZ = THREE.MathUtils.lerp(-5.4, 0, easeOutCubic(elapsedSec / 1.05));
+    if (elapsedSec < 0.18) {
+      earthZ = -5.4;
+      earthScale = 0.42;
+      earthOpacity = 0.0;
+    } else if (elapsedSec < 1.22) {
+      const tArr = (elapsedSec - 0.18) / 1.04;
+      const p1 = easeOutSoftBack(tArr);
+      earthZ = THREE.MathUtils.lerp(-5.4, 0, easeOutCubic(tArr));
       earthScale = THREE.MathUtils.lerp(0.42, centerScale, p1);
-      earthOpacity = THREE.MathUtils.lerp(0.25, 1.0, easeOutQuart(Math.min(elapsedSec / 0.2, 1)));
-      wobbleZ = Math.sin(elapsedSec * 7.5) * 0.055 * (1 - elapsedSec / 1.05);
-    } else if (elapsedSec < 2.10) {
-      // --- ACT 2 (1.05s - 2.10s): Holds centered while hand-drawn star explores globe ---
+      earthOpacity = easeOutQuart(Math.min((elapsedSec - 0.18) / 0.24, 1));
+      wobbleZ = Math.sin(tArr * Math.PI * 2.2) * 0.055 * (1 - tArr);
+    } else if (elapsedSec < 2.22) {
+      // --- STAGE 3 (1.22s - 2.22s): Holds centered while hand-drawn star explores globe ---
       earthZ = 0;
-      earthY = Math.sin((elapsedSec - 1.05) * 3.8) * 0.015;
+      earthY = Math.sin((elapsedSec - 1.22) * 3.8) * 0.015;
       earthScale = centerScale;
-      wobbleZ = Math.sin((elapsedSec - 1.05) * 3.2) * 0.025;
-    } else if (elapsedSec < 2.60) {
-      // --- ACT 3 (2.10s - 2.60s): Gently scales down & lifts to upper-center ---
-      const p3 = easeInOutCubic((elapsedSec - 2.10) / 0.50);
+      wobbleZ = Math.sin((elapsedSec - 1.22) * 3.2) * 0.025;
+    } else if (elapsedSec < 2.68) {
+      // --- STAGE 4 (2.22s - 2.68s): Gently scales down & lifts to upper-center ---
+      const p3 = easeInOutCubic((elapsedSec - 2.22) / 0.46);
       earthY = THREE.MathUtils.lerp(0, upperTargetY, p3);
       earthScale = THREE.MathUtils.lerp(centerScale, upperTargetScale, p3);
       wobbleZ = Math.sin(p3 * Math.PI) * 0.035;
     } else if (elapsedSec < 4.75) {
-      // --- ACT 4 & 5 (2.60s - 4.75s): Calm storybook rotation in upper-center ---
-      earthY = upperTargetY + Math.sin((elapsedSec - 2.6) * 2.1) * 0.012;
+      // --- STAGE 4 & 5 (2.68s - 4.75s): Calm storybook rotation in upper-center ---
+      earthY = upperTargetY + Math.sin((elapsedSec - 2.68) * 2.1) * 0.012;
       earthScale = upperTargetScale;
     } else {
-      // --- ACT 6 (4.75s - 5.50s): Shrinks gently & fades seamlessly out ---
+      // --- STAGE 6 (4.75s - 5.50s): Shrinks gently & fades seamlessly out ---
       const p6 = easeInOutCubic((elapsedSec - 4.75) / 0.62);
       earthY = upperTargetY;
       earthScale = upperTargetScale * THREE.MathUtils.lerp(1.0, 0.82, p6);
@@ -864,9 +869,9 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     heroRoot.scale.setScalar(earthScale);
 
     // Continuous Earth self-rotation across all acts
-    const spinAct1 = Math.min(elapsedSec, 1.05) * 0.72;
-    const spinAct2 = Math.max(0, Math.min(elapsedSec - 1.05, 1.05)) * 0.36;
-    const spinCalm = Math.max(0, elapsedSec - 2.10) * 0.17;
+    const spinAct1 = Math.max(0, Math.min(elapsedSec - 0.18, 1.04)) * 0.74;
+    const spinAct2 = Math.max(0, Math.min(elapsedSec - 1.22, 1.0)) * 0.36;
+    const spinCalm = Math.max(0, elapsedSec - 2.22) * 0.17;
     earthMesh.rotation.y = initialSpinY + spinAct1 + spinAct2 + spinCalm;
 
     // Subtle stop-motion paper boil (~6 fps) on contour outline for true hand-drawn animation feel
@@ -877,26 +882,26 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
     tiltedEarthGroup.rotation.x = THREE.MathUtils.degToRad(10) + Math.sin(elapsedSec * 1.3) * 0.024;
     earthMat.opacity = earthOpacity;
 
-    // --- Hand-Drawn Crayon Star & Dashed Travel Route (Act 2: 1.02s - 2.10s) ---
-    if (elapsedSec >= 1.02 && elapsedSec <= 2.75) {
-      const orbitP = easeInOutCubic((elapsedSec - 1.02) / 1.02);
+    // --- Hand-Drawn Crayon Star & Dashed Travel Route (Stage 3: 1.18s - 2.22s) ---
+    if (elapsedSec >= 1.18 && elapsedSec <= 2.85) {
+      const orbitP = easeInOutCubic((elapsedSec - 1.18) / 1.0);
       orbitDashMat.uniforms.uProgress.value = orbitP;
 
       let arcAlpha = 1.0;
-      if (elapsedSec > 2.10) {
-        arcAlpha = 1.0 - easeOutCubic((elapsedSec - 2.10) / 0.60);
+      if (elapsedSec > 2.22) {
+        arcAlpha = 1.0 - easeOutCubic((elapsedSec - 2.22) / 0.58);
       }
       orbitDashMat.uniforms.uOpacity.value = arcAlpha * earthOpacity;
 
-      if (elapsedSec <= 2.18) {
+      if (elapsedSec <= 2.28) {
         orbitCurve.getPointAt(THREE.MathUtils.clamp(orbitP, 0, 1), _starPos);
         explorerStar.position.copy(_starPos);
         const bob = 1 + Math.sin(elapsedSec * 12) * 0.1;
         explorerStar.scale.setScalar(0.24 * bob);
         starMat.rotation = elapsedSec * 1.4;
 
-        const fadeIn = Math.min((elapsedSec - 1.02) / 0.14, 1);
-        const fadeOut = elapsedSec > 1.98 ? 1.0 - Math.min((elapsedSec - 1.98) / 0.20, 1) : 1.0;
+        const fadeIn = Math.min((elapsedSec - 1.18) / 0.14, 1);
+        const fadeOut = elapsedSec > 2.08 ? 1.0 - Math.min((elapsedSec - 2.08) / 0.2, 1) : 1.0;
         starMat.opacity = fadeIn * fadeOut * earthOpacity;
       } else {
         starMat.opacity = 0;
@@ -907,9 +912,9 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       starMat.opacity = 0;
     }
 
-    // --- Playful Crayon Companion Star Twinkles (Act 2 climax: 1.88s - 2.48s & Act 4: 3.15s - 4.75s) ---
-    if (elapsedSec >= 1.88 && elapsedSec <= 2.52) {
-      const twP = (elapsedSec - 1.88) / 0.64;
+    // --- Playful Crayon Companion Star Twinkles (Stage 3 climax & Stage 4/5 orbit) ---
+    if (elapsedSec >= 1.98 && elapsedSec <= 2.58) {
+      const twP = (elapsedSec - 1.98) / 0.6;
       orbitCurve.getPointAt(0.92, _twinklePos);
       twinkleStarA.position.set(_twinklePos.x + 0.14, _twinklePos.y + 0.16, _twinklePos.z + 0.08);
       twinkleStarMatA.opacity = Math.sin(twP * Math.PI) * 0.92 * earthOpacity;
@@ -918,22 +923,21 @@ export function createEarthIntroScene(container: HTMLDivElement): EarthIntroCont
       twinkleStarB.position.set(_twinklePos.x - 0.16, _twinklePos.y + 0.22, _twinklePos.z + 0.05);
       twinkleStarMatB.opacity = Math.sin(twP * Math.PI) * 0.78 * earthOpacity;
       twinkleStarMatB.rotation = elapsedSec * 1.5;
-    } else if (elapsedSec >= 3.18) {
-      const act4P = Math.min((elapsedSec - 3.18) / 0.45, 1);
-      horizonCurve.getPointAt(THREE.MathUtils.clamp(act4P * 0.85, 0, 1), _twinklePos);
+    } else if (elapsedSec >= 2.95) {
+      const act4P = Math.min((elapsedSec - 2.95) / 0.55, 1);
+      horizonCurve.getPointAt(THREE.MathUtils.clamp(act4P * 0.88, 0, 1), _twinklePos);
       twinkleStarA.position.copy(_twinklePos).applyAxisAngle(_zAxis, THREE.MathUtils.degToRad(-12));
       twinkleStarMatA.opacity = act4P * 0.88 * earthOpacity;
       twinkleStarMatA.rotation = elapsedSec * 0.75;
-      twinkleStarB.scale.setScalar(0.11);
       twinkleStarMatB.opacity = 0;
     } else {
       twinkleStarMatA.opacity = 0;
       twinkleStarMatB.opacity = 0;
     }
 
-    // --- Act 4 Outer Crayon Dashed Horizon Arc (3.08s - 5.4s) ---
-    if (elapsedSec >= 3.08) {
-      const horP = easeOutCubic((elapsedSec - 3.08) / 0.75);
+    // --- Stage 4 Outer Crayon Dashed Horizon Arc (2.82s - 5.4s) ---
+    if (elapsedSec >= 2.82) {
+      const horP = easeOutCubic((elapsedSec - 2.82) / 0.8);
       horizonMat.uniforms.uProgress.value = horP;
       horizonMat.uniforms.uOpacity.value = Math.min(horP * 1.4, 1.0) * earthOpacity;
     } else {

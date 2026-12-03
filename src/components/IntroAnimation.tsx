@@ -4,6 +4,10 @@ import {
   INTRO_TOTAL_DURATION_SEC,
   type EarthIntroController,
 } from './intro/earthIntroScene';
+import {
+  createCrayonCosmosCanvas,
+  type CrayonCosmosController,
+} from './intro/crayonCosmosCanvas';
 
 const CHINESE_TITLE_CHARS = Array.from('國際教育發展團隊');
 const ENGLISH_TITLE_CHARS = Array.from('Global Edu');
@@ -25,7 +29,7 @@ function easeInOutCubic(x: number): number {
 
 /**
  * Animated crayon hand-drawn sphere fallback if WebGL is unavailable.
- * Follows the exact same 5.5-second 6-act choreography.
+ * Follows the exact same 5.5-second 6-stage cosmic adventure choreography.
  */
 function CrayonFallbackGlobe({ elapsedSec }: { elapsedSec: number }) {
   let scale = 1;
@@ -33,22 +37,26 @@ function CrayonFallbackGlobe({ elapsedSec }: { elapsedSec: number }) {
   let wobbleDeg = 0;
   let opacity = 1;
 
-  if (elapsedSec < 1.05) {
-    const p1 = easeOutCubic(elapsedSec / 1.05);
+  if (elapsedSec < 0.18) {
+    scale = 0.34;
+    opacity = 0;
+  } else if (elapsedSec < 1.22) {
+    const tArr = (elapsedSec - 0.18) / 1.04;
+    const p1 = easeOutCubic(tArr);
     scale = 0.34 + (1.0 - 0.34) * p1;
-    opacity = clamp01(elapsedSec / 0.2);
-    wobbleDeg = Math.sin(elapsedSec * 7.5) * 3.2 * (1 - elapsedSec / 1.05);
-  } else if (elapsedSec < 2.1) {
+    opacity = clamp01((elapsedSec - 0.18) / 0.24);
+    wobbleDeg = Math.sin(tArr * Math.PI * 2.2) * 3.2 * (1 - tArr);
+  } else if (elapsedSec < 2.22) {
     scale = 1.0;
-    translateYPercent = Math.sin((elapsedSec - 1.05) * 3.8) * 1.2;
-    wobbleDeg = Math.sin((elapsedSec - 1.05) * 3.2) * 1.5;
-  } else if (elapsedSec < 2.6) {
-    const p3 = easeInOutCubic((elapsedSec - 2.1) / 0.5);
+    translateYPercent = Math.sin((elapsedSec - 1.22) * 3.8) * 1.2;
+    wobbleDeg = Math.sin((elapsedSec - 1.22) * 3.2) * 1.5;
+  } else if (elapsedSec < 2.68) {
+    const p3 = easeInOutCubic((elapsedSec - 2.22) / 0.46);
     scale = 1.0 + (0.64 - 1.0) * p3;
     translateYPercent = -28 * p3;
   } else if (elapsedSec < 4.75) {
     scale = 0.64;
-    translateYPercent = -28 + Math.sin((elapsedSec - 2.6) * 2.1) * 0.8;
+    translateYPercent = -28 + Math.sin((elapsedSec - 2.68) * 2.1) * 0.8;
   } else {
     const p6 = easeInOutCubic((elapsedSec - 4.75) / 0.62);
     scale = 0.64 * (1 - 0.18 * p6);
@@ -58,13 +66,13 @@ function CrayonFallbackGlobe({ elapsedSec }: { elapsedSec: number }) {
 
   const spinOffset = (elapsedSec * 26) % 100;
   const orbitP =
-    elapsedSec >= 1.02 && elapsedSec <= 2.18
-      ? easeInOutCubic((elapsedSec - 1.02) / 1.02)
+    elapsedSec >= 1.18 && elapsedSec <= 2.28
+      ? easeInOutCubic((elapsedSec - 1.18) / 1.0)
       : -1;
 
   return (
     <div
-      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+      className="absolute inset-0 z-[1] flex items-center justify-center pointer-events-none"
       style={{ opacity }}
     >
       <div
@@ -130,21 +138,27 @@ export default function IntroAnimation() {
   const [isTextExiting, setIsTextExiting] = useState(false);
   const [isOverlayFading, setIsOverlayFading] = useState(false);
 
+  const cosmosMountRef = useRef<HTMLDivElement | null>(null);
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    let controller: EarthIntroController | null = null;
+    let cosmosController: CrayonCosmosController | null = null;
+    if (cosmosMountRef.current) {
+      cosmosController = createCrayonCosmosCanvas(cosmosMountRef.current);
+    }
+
+    let earthController: EarthIntroController | null = null;
     let fallbackActive = false;
 
     if (canvasMountRef.current) {
       try {
-        controller = createEarthIntroScene(canvasMountRef.current);
+        earthController = createEarthIntroScene(canvasMountRef.current);
       } catch {
-        controller = null;
+        earthController = null;
       }
     }
 
-    if (!controller) {
+    if (!earthController) {
       fallbackActive = true;
       setUseFallback(true);
     }
@@ -164,19 +178,22 @@ export default function IntroAnimation() {
       if (unmounted) return;
 
       const elapsedSec = (now - startMs) / 1000;
+      const clampedSec = Math.min(elapsedSec, INTRO_TOTAL_DURATION_SEC);
 
-      // Render crayon 3D Earth (or animated crayon fallback)
-      if (controller) {
-        controller.renderAt(Math.min(elapsedSec, INTRO_TOTAL_DURATION_SEC));
+      // Update starry cosmos background & 3D crayon Earth together on unified clock
+      cosmosController?.renderAt(clampedSec);
+
+      if (earthController) {
+        earthController.renderAt(clampedSec);
       } else if (fallbackActive) {
-        setFallbackElapsed(Math.min(elapsedSec, INTRO_TOTAL_DURATION_SEC));
+        setFallbackElapsed(clampedSec);
       }
 
-      // Act 3 (2.28s - 2.76s): Chinese brand name character-by-character
-      if (elapsedSec >= 2.28 && lastCn < CHINESE_TITLE_CHARS.length) {
+      // Stage 4 (2.35s - 2.83s): 國際教育發展團隊 character-by-character
+      if (elapsedSec >= 2.35 && lastCn < CHINESE_TITLE_CHARS.length) {
         const nextCn = Math.min(
           CHINESE_TITLE_CHARS.length,
-          Math.floor((elapsedSec - 2.28) / 0.06) + 1
+          Math.floor((elapsedSec - 2.35) / 0.06) + 1
         );
         if (nextCn !== lastCn) {
           lastCn = nextCn;
@@ -184,11 +201,11 @@ export default function IntroAnimation() {
         }
       }
 
-      // Act 3 (2.80s - 3.16s): Global Edu letter-by-letter after Chinese
-      if (elapsedSec >= 2.8 && lastEn < ENGLISH_TITLE_CHARS.length) {
+      // Stage 4 (2.87s - 3.22s): Global Edu letter-by-letter after Chinese
+      if (elapsedSec >= 2.87 && lastEn < ENGLISH_TITLE_CHARS.length) {
         const nextEn = Math.min(
           ENGLISH_TITLE_CHARS.length,
-          Math.floor((elapsedSec - 2.8) / 0.036) + 1
+          Math.floor((elapsedSec - 2.87) / 0.035) + 1
         );
         if (nextEn !== lastEn) {
           lastEn = nextEn;
@@ -196,11 +213,11 @@ export default function IntroAnimation() {
         }
       }
 
-      // Act 4 (3.26s - 3.82s): 一起探索更大的世界 character-by-character last
-      if (elapsedSec >= 3.26 && lastSlogan < SLOGAN_CHARS.length) {
+      // Stage 4 (3.30s - 3.85s): 一起探索更大的世界 character-by-character last
+      if (elapsedSec >= 3.3 && lastSlogan < SLOGAN_CHARS.length) {
         const nextSlogan = Math.min(
           SLOGAN_CHARS.length,
-          Math.floor((elapsedSec - 3.26) / 0.062) + 1
+          Math.floor((elapsedSec - 3.3) / 0.06) + 1
         );
         if (nextSlogan !== lastSlogan) {
           lastSlogan = nextSlogan;
@@ -208,7 +225,7 @@ export default function IntroAnimation() {
         }
       }
 
-      // Act 6 (4.75s - 5.50s): Smooth fade out of typography, Earth, and overlay
+      // Stage 6 (4.75s - 5.50s): Smooth exit fade to homepage
       if (elapsedSec >= 4.75 && !textExited) {
         textExited = true;
         setIsTextExiting(true);
@@ -224,7 +241,7 @@ export default function IntroAnimation() {
         return;
       }
 
-      if (controller?.isSoftwareRenderer) {
+      if (earthController?.isSoftwareRenderer) {
         afterDrawTimer = window.setTimeout(() => {
           rafId = requestAnimationFrame(tick);
         }, 28);
@@ -239,7 +256,8 @@ export default function IntroAnimation() {
       unmounted = true;
       if (rafId) cancelAnimationFrame(rafId);
       if (afterDrawTimer) window.clearTimeout(afterDrawTimer);
-      controller?.dispose();
+      cosmosController?.dispose();
+      earthController?.dispose();
     };
   }, []);
 
@@ -255,23 +273,29 @@ export default function IntroAnimation() {
         isOverlayFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      {/* Isolated WebGL mount for the crayon 3D Earth hero */}
+      {/* Layer 0: Hand-drawn crayon starry cosmos backdrop */}
+      <div
+        ref={cosmosMountRef}
+        className="absolute inset-0 z-0 w-full h-full pointer-events-none"
+      />
+
+      {/* Layer 1: Isolated WebGL mount for the crayon 3D Earth hero */}
       <div
         ref={canvasMountRef}
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        className="absolute inset-0 z-[1] w-full h-full pointer-events-none"
       />
 
       {/* Animated crayon fallback globe if WebGL is unavailable */}
       {useFallback && <CrayonFallbackGlobe elapsedSec={fallbackElapsed} />}
 
-      {/* Brand typography anchored cleanly beneath upper-center Earth */}
+      {/* Layer 2: Brand typography anchored cleanly beneath upper-center Earth */}
       <div
-        className={`absolute inset-x-0 top-[53%] sm:top-[54.5%] px-5 sm:px-8 flex flex-col items-center text-center pointer-events-none transition-all duration-[460ms] ease-out ${
+        className={`absolute inset-x-0 z-[2] top-[53%] sm:top-[54.5%] px-5 sm:px-8 flex flex-col items-center text-center pointer-events-none transition-all duration-[460ms] ease-out ${
           isTextExiting ? 'opacity-0 -translate-y-1.5' : 'opacity-100 translate-y-0'
         }`}
       >
-        {/* Act 3 Line 1: 國際教育發展團隊 */}
-        <h1 className="max-w-full flex flex-wrap justify-center items-center text-[24px] sm:text-4xl md:text-[42px] font-bold tracking-[0.1em] sm:tracking-[0.14em] leading-snug text-[#FFFDF7] [text-shadow:0_2px_10px_rgba(7,29,58,0.65)]">
+        {/* Stage 4 Line 1: 國際教育發展團隊 */}
+        <h1 className="max-w-full flex flex-wrap justify-center items-center text-[24px] sm:text-4xl md:text-[42px] font-bold tracking-[0.1em] sm:tracking-[0.14em] leading-snug text-[#FFFDF7] [text-shadow:0_2px_12px_rgba(7,29,58,0.8)]">
           {CHINESE_TITLE_CHARS.map((char, idx) => {
             const shown = idx < cnCount;
             return (
@@ -289,8 +313,8 @@ export default function IntroAnimation() {
           })}
         </h1>
 
-        {/* Act 3 Line 2: Global Edu */}
-        <p className="mt-1.5 sm:mt-2 flex flex-wrap justify-center items-center text-lg sm:text-2xl md:text-[28px] font-semibold tracking-[0.16em] sm:tracking-[0.2em] text-[#DCEEFF] [text-shadow:0_2px_8px_rgba(7,29,58,0.55)]">
+        {/* Stage 4 Line 2: Global Edu */}
+        <p className="mt-1.5 sm:mt-2 flex flex-wrap justify-center items-center text-lg sm:text-2xl md:text-[28px] font-semibold tracking-[0.16em] sm:tracking-[0.2em] text-[#DCEEFF] [text-shadow:0_2px_10px_rgba(7,29,58,0.7)]">
           {ENGLISH_TITLE_CHARS.map((char, idx) => {
             const shown = idx < enCount;
             return (
@@ -310,7 +334,7 @@ export default function IntroAnimation() {
           })}
         </p>
 
-        {/* Act 4: 一起探索更大的世界 */}
+        {/* Stage 4 Line 3: 一起探索更大的世界 */}
         <p className="mt-3.5 sm:mt-5 flex flex-wrap justify-center items-center text-sm sm:text-lg md:text-xl font-medium tracking-[0.2em] sm:tracking-[0.24em] text-[#A8CCF0]">
           {SLOGAN_CHARS.map((char, idx) => {
             const shown = idx < sloganCount;
