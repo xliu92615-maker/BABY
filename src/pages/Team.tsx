@@ -215,6 +215,7 @@ export default function Team() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 flex flex-col gap-10">
+        {/* 第一位：執行長 江毅澤 */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -224,14 +225,14 @@ export default function Team() {
           <div className="w-full md:w-[400px] aspect-[4/3] md:aspect-[4/3] bg-slate-50 rounded-3xl overflow-hidden shrink-0 relative border-4 border-slate-100 shadow-sm transition-colors group">
             <img
               src={kkk3}
-              alt="執行長"
+              alt="執行長 江毅澤"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           </div>
 
           <div className="text-center md:text-left flex-1 flex flex-col items-center md:items-start justify-center w-full">
             <h3 className="text-4xl md:text-5xl font-black text-[#002B5B] tracking-tight">
-              江毅澤執行長
+              執行長 江毅澤
             </h3>
             <div className="w-16 h-1.5 bg-[#C5A059] rounded-full mt-6 mb-8" />
             
@@ -255,29 +256,7 @@ export default function Team() {
           </div>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-white rounded-[3rem] overflow-hidden shadow-sm hover:shadow-xl transition-all border-4 border-slate-50 flex flex-col md:flex-row items-center md:items-center p-8 md:p-12 gap-10"
-        >
-          <div className="w-full md:w-[400px] aspect-[4/3] md:aspect-[4/3] bg-slate-50 rounded-3xl overflow-hidden shrink-0 relative border-4 border-slate-100 shadow-sm transition-colors group">
-            <img
-              src={ch001}
-              alt="主任"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-          </div>
-
-          <div className="text-center md:text-left flex-1 flex flex-col items-center md:items-start justify-center">
-            <h3 className="text-4xl md:text-5xl font-black text-[#002B5B] tracking-tight">
-              主任
-            </h3>
-            <div className="w-16 h-1.5 bg-[#C5A059] rounded-full mt-6" />
-          </div>
-        </motion.div>
-
-        {/* 創辦人 Section */}
+        {/* 第二位：創辦人 陳柏霖 */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -290,7 +269,7 @@ export default function Team() {
           >
             <img
               src={chen1}
-              alt="陳柏霖 創辦人"
+              alt="創辦人 陳柏霖"
               className="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-[#002B5B]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center">
@@ -302,7 +281,7 @@ export default function Team() {
 
           <div className="text-center md:text-left flex-1 flex flex-col items-center md:items-start justify-center w-full">
             <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#002B5B] tracking-tight">
-              陳柏霖 創辦人
+              創辦人 陳柏霖
             </h3>
             <p className="mt-2.5 sm:mt-3 text-lg sm:text-xl font-bold text-[#002B5B]/75 tracking-wider">
               鼎旺投資有限公司
@@ -326,6 +305,29 @@ export default function Team() {
                 </div>
               ))}
             </div>
+          </div>
+        </motion.div>
+
+        {/* 第三位：活動主任 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="bg-white rounded-[3rem] overflow-hidden shadow-sm hover:shadow-xl transition-all border-4 border-slate-50 flex flex-col md:flex-row items-center md:items-center p-8 md:p-12 gap-10"
+        >
+          <div className="w-full md:w-[400px] aspect-[4/3] md:aspect-[4/3] bg-slate-50 rounded-3xl overflow-hidden shrink-0 relative border-4 border-slate-100 shadow-sm transition-colors group">
+            <img
+              src={ch001}
+              alt="活動主任"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+          </div>
+
+          <div className="text-center md:text-left flex-1 flex flex-col items-center md:items-start justify-center">
+            <h3 className="text-4xl md:text-5xl font-black text-[#002B5B] tracking-tight">
+              活動主任
+            </h3>
+            <div className="w-16 h-1.5 bg-[#C5A059] rounded-full mt-6" />
           </div>
         </motion.div>
       </div>
