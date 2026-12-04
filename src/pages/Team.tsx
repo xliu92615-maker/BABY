@@ -157,9 +157,17 @@ export default function Team() {
               「我們不只是送孩子出國，而是幫他們找到自己的未來。」
             </p>
 
-            <p className="text-slate-600 font-medium leading-relaxed mb-10 text-lg">
-              國際教育發展團隊（Global Edu）以多元教育為核心，尊重每位學生的個性和志向，提供量身打造的職涯與學業規劃。我們陪伴孩子在探索世界的過程中，認識自我、建立自信，進而找到屬於自己的方向與抱負。
-            </p>
+            <div className="space-y-5 mb-10 text-slate-600 font-medium leading-relaxed text-lg">
+              <p>
+                國際教育發展團隊（Global Edu）以多元教育為核心，致力於提供豐富的學習體驗、海外遊學、留學規劃及相關教育服務。我們重視每個孩子的興趣、個性與需求，希望透過不同的學習機會，讓孩子有機會接觸更寬廣的世界，認識自我、建立自信，進而找到屬於自己的方向與抱負。
+              </p>
+              <p>
+                對我們而言，教育不只是讓孩子學會多少知識，更重要的是陪伴他們找到自己的興趣、建立自信，並且慢慢找到未來想走的方向。
+              </p>
+              <p>
+                我們不只是送孩子出國，而是希望透過教育，讓孩子看見更多選擇，也讓每個孩子都有機會走出屬於自己的精彩人生。
+              </p>
+            </div>
 
             <div className="space-y-8">
               <div className="bg-slate-50 rounded-2xl p-6 border-2 border-slate-100 hover:border-[#C5A059]/30 transition-colors">
