@@ -3,11 +3,11 @@ import ch001 from "../assets/images/ch-001.jpg";
 import jjj1 from "../assets/images/JJJ-1.jpg";
 import jjj2 from "../assets/images/JJJ-2.jpg";
 import jjj4 from "../assets/images/JJJ-4.jpg";
-import fff1 from "../assets/images/FFF-1.jpg";
 import fff2 from "../assets/images/FFF-2.jpg";
 import fff3 from "../assets/images/FFF-3.jpg";
 import fff4 from "../assets/images/FFF-4.jpg";
 import fff5 from "../assets/images/FFF-5.jpg";
+import chen1 from "../assets/images/chen-1.jpg";
 import s1 from "../assets/images/s-1.jpg";
 import s2 from "../assets/images/s-2.jpg";
 import { motion, AnimatePresence } from "motion/react";
@@ -25,7 +25,7 @@ export default function Team() {
   const [mediaTouchStartX, setMediaTouchStartX] = useState(0);
 
   const galleryImages = [jjj1, jjj2, jjj4];
-  const founderImages = [fff1, fff2, fff3, fff4, fff5];
+  const founderImages = [chen1, fff2, fff3, fff4, fff5];
   const founderThumbnails = [fff2, fff3, fff4, fff5];
   const mediaImages = [s1, s2];
 
@@ -286,12 +286,12 @@ export default function Team() {
         >
           <div 
             onClick={() => setFounderLightboxIndex(0)}
-            className="w-full md:w-[400px] aspect-[4/3] md:aspect-[4/3] bg-slate-50 rounded-3xl overflow-hidden shrink-0 relative border-4 border-slate-100 shadow-sm transition-colors group cursor-pointer"
+            className="w-full md:w-[340px] lg:w-[400px] aspect-square bg-[#FAF8F5] rounded-3xl overflow-hidden shrink-0 relative border-4 border-slate-100 shadow-sm transition-colors group cursor-pointer"
           >
             <img
-              src={fff1}
-              alt="創辦人"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              src={chen1}
+              alt="陳柏霖 創辦人"
+              className="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-[#002B5B]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center">
               <span className="text-white text-sm md:text-base font-medium flex items-center gap-2 drop-shadow-md">
@@ -301,10 +301,13 @@ export default function Team() {
           </div>
 
           <div className="text-center md:text-left flex-1 flex flex-col items-center md:items-start justify-center w-full">
-            <h3 className="text-4xl md:text-5xl font-black text-[#002B5B] tracking-tight">
-              創辦人
+            <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#002B5B] tracking-tight">
+              陳柏霖 創辦人
             </h3>
-            <div className="w-16 h-1.5 bg-[#C5A059] rounded-full mt-6 mb-8" />
+            <p className="mt-2.5 sm:mt-3 text-lg sm:text-xl font-bold text-[#002B5B]/75 tracking-wider">
+              鼎旺投資有限公司
+            </p>
+            <div className="w-16 h-1.5 bg-[#C5A059] rounded-full mt-5 mb-7" />
             
             {/* 照片牆 (4 張小縮圖) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 w-full mt-4">
